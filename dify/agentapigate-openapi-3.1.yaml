@@ -1,0 +1,792 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AgentAPIGate Real-Time Agent Data API (Top 15 Non-Social-Restricted Tools)",
+    "version": "1.0.0",
+    "description": "Pay-per-call real-time search, short-video subtitles, e-commerce, B2B hiring signals, and domain intelligence APIs behind one X-API-Key. Get a key at https://agentapigate.ai/?utm_source=dify&utm_medium=openapi_schema&utm_campaign=top15"
+  },
+  "servers": [
+    {
+      "url": "https://api.agentapigate.ai"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "ApiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key"
+      }
+    }
+  },
+  "security": [
+    {
+      "ApiKeyAuth": []
+    }
+  ],
+  "paths": {
+    "/v1/media/short-video/subtitles": {
+      "get": {
+        "operationId": "media_short_video_subtitles",
+        "summary": "Short-Video & Direct Media Subtitle Generator (JSON + SRT + VTT)",
+        "description": "Generate burn-in-ready SRT, WebVTT, and timestamped JSON subtitles in one call from captionless TikTok, Instagram Reels, YouTube Shorts, or public .mp4/.mov/.m4a/.webm/.mp3/.wav URLs (<= 5 min / <= 24 MB). Automatically prefers native captions ($0 COGS) and falls back to AI speec",
+        "parameters": [
+          {
+            "name": "url",
+            "in": "query",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "prompt",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Structured JSON response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/youtube/video/transcript": {
+      "get": {
+        "operationId": "youtube_video_transcript",
+        "summary": "YouTube Video Full Transcript & Timestamps",
+        "description": "Extract existing YouTube manual and auto-generated (ASR) caption tracks with timestamps for videos up to 3.5+ hours across 30+ languages in ~650ms\u20131.5s, with optional include_sponsors=true first-party <2ms RAG ad-read detection ($0.001/call PAYG & x402; $0 on captionless videos o",
+        "parameters": [
+          {
+            "name": "video_id",
+            "in": "query",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "default": "en"
+            }
+          },
+          {
+            "name": "include_sponsors",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "sponsors",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Structured JSON response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/search/google/web": {
+      "get": {
+        "operationId": "search_google_web",
+        "summary": "Google Web SERP Search",
+        "description": "Real-time Google organic search results with ranked URLs, titles, snippets, and knowledge metadata. ($0.0025/call \u00b7 $0 empty/err)",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "number",
+              "default": 10
+            }
+          },
+          {
+            "name": "gl",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "default": "us"
+            }
+          },
+          {
+            "name": "hl",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "default": "en"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Structured JSON response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/search/google/trends_interest": {
+      "get": {
+        "operationId": "search_google_trends_interest",
+        "summary": "Google Trends Historical Interest Curve",
+        "description": "Compare search interest over time across up to 5 keywords using Google Trends data. ($0.0030/call \u00b7 $0 empty/err)",
+        "parameters": [
+          {
+            "name": "keywords",
+            "in": "query",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "time_range",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "past_7_days",
+                "past_30_days",
+                "past_90_days",
+                "past_12_months"
+              ],
+              "default": "past_12_months"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Structured JSON response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/web/extract/markdown": {
+      "get": {
+        "operationId": "web_extract_markdown",
+        "summary": "Clean Web & PDF URL to LLM Markdown Extractor",
+        "description": "Fetch any public webpage or PDF URL (SSRF-guarded) and convert main content into clean, prompt-ready Markdown with metadata and links. ($0.0010 key \u00b7 $0.0020 x402 \u00b7 $0 empty/err)",
+        "parameters": [
+          {
+            "name": "url",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pdf_url",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "include_links",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Structured JSON response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/amazon/products/search": {
+      "get": {
+        "operationId": "amazon_products_search",
+        "summary": "Amazon & E-Commerce Product Price Search",
+        "description": "Search Amazon and major online retail listings for live prices, ratings, review counts, and merchant URLs. ($0.0030/call \u00b7 $0 empty/err)",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "number",
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Structured JSON response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/commerce/etsy/search": {
+      "get": {
+        "operationId": "commerce_etsy_search",
+        "summary": "Etsy Marketplace Listings & Shop Ratings Search",
+        "description": "Search Etsy handmade, digital, and boutique product listings with price, original price, shop ratings, sponsored flag, and direct URLs. ($0.0025/call \u00b7 $0 empty/err)",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "number",
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "number",
+              "default": 15
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Structured JSON response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/ecommerce/shein/search": {
+      "get": {
+        "operationId": "ecommerce_shein_search",
+        "summary": "Shein Product Catalog & Pricing Search",
+        "description": "Search Shein global fashion and apparel SKUs by keyword with retail price, sale price, discount percentage, product image, review count, and rating ($0.004/call paid or x402, 24h cache). ($0.0040/call \u00b7 $0 empty/err)",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "number",
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "number",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Structured JSON response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/b2b/zoominfo/directory": {
+      "get": {
+        "operationId": "b2b_zoominfo_directory",
+        "summary": "ZoomInfo B2B Company Directory Search",
+        "description": "Retrieve B2B company directory listings from ZoomInfo by industry, location, or canonical directory URL with websites, headquarters, industries, and local B2B warehouse enrichment. ($0.0050/call \u00b7 $0 empty/err)",
+        "parameters": [
+          {
+            "name": "industry",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "location",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "url",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "number",
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "number",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Structured JSON response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/linkedin/jobs/search": {
+      "get": {
+        "operationId": "linkedin_jobs_search",
+        "summary": "LinkedIn Live Job Listings Search",
+        "description": "Search active LinkedIn job listings by role keyword and location with company name, posting date, and direct job view URL. ($0.0020/call \u00b7 $0 empty/err)",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "location",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "default": "United States"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "number",
+              "default": 15
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Structured JSON response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/linkedin/person/profile": {
+      "get": {
+        "operationId": "linkedin_person_profile",
+        "summary": "LinkedIn Person Profile & Work History",
+        "description": "Fetch public LinkedIn executive or engineer profile metadata, headline, location, follower count, current role, experience, and education. ($0.0028/call \u00b7 $0 empty/err)",
+        "parameters": [
+          {
+            "name": "username_or_url",
+            "in": "query",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Structured JSON response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tiktok/search/videos": {
+      "get": {
+        "operationId": "tiktok_search_videos",
+        "summary": "TikTok Keyword Video Search",
+        "description": "Search TikTok short videos by keyword with view, like, and creator statistics. ($0.0010 key \u00b7 $0.0020 x402 \u00b7 $0 empty/err)",
+        "parameters": [
+          {
+            "name": "keywords",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "count",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "number",
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Structured JSON response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/instagram/reels/search": {
+      "get": {
+        "operationId": "instagram_reels_search",
+        "summary": "Instagram Reels & Creators Keyword Search",
+        "description": "Search Instagram public Reels and clips by keyword with creator handle, caption, plays, likes, comments, duration, and reel URL. ($0.0030/call \u00b7 $0 empty/err)",
+        "parameters": [
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pagination_token",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "number",
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Structured JSON response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/b2b/similarweb/overview": {
+      "get": {
+        "operationId": "b2b_similarweb_overview",
+        "summary": "Similarweb Website Traffic, Ranks & Engagement Overview",
+        "description": "Retrieve website global/country/category traffic ranks, bounce rate, visit duration, pages per visit, and channel breakdown for any domain. ($0.0100/call \u00b7 $0 empty/err)",
+        "parameters": [
+          {
+            "name": "domain",
+            "in": "query",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Structured JSON response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/maps/google/search": {
+      "get": {
+        "operationId": "maps_google_search",
+        "summary": "Google Maps Local Business Search",
+        "description": "Search Google Maps places, local businesses, restaurants, and movie theater venues with ratings, review counts, addresses, phones, and websites. ($0.0030/call \u00b7 $0 empty/err)",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "number",
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Structured JSON response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
