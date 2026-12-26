@@ -1,0 +1,318 @@
+{
+  "name": "TikTok & Instagram Reels Viral Hook Finder + Automated Subtitle Breakdown",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Viral Short-Video Hook & Script Analyzer (TikTok + Reels)\n\nSearch trending **TikTok videos** and **Instagram Reels** for any niche keyword, rank the highest-engagement clips, and automatically transcribe the winning video's first-5-second hook using `/v1/media/short-video/subtitles`.\n\n### Setup (2 minutes)\n1. Get a pay-per-call API key at [agentapigate.ai](https://agentapigate.ai/?utm_source=n8n_hub&utm_medium=workflow&utm_campaign=tiktok_reels_viral_hooks)\n2. Create a **Header Auth** credential (`Name: X-API-Key`, `Value: aag_live_...`)\n3. Set your niche keyword in **Set Niche Keyword** and click **Execute workflow**.",
+        "height": 340,
+        "width": 480,
+        "color": 4
+      },
+      "id": "c4162208-f18e-5315-b7d6-0ebc237ecf99",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -260,
+        -240
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "886405c5-eee5-5fae-aac4-2f8b4e683ddf",
+      "name": "When clicking 'Execute workflow'",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "db4367c2-cb7d-5273-8e94-78963279acd0",
+              "name": "niche_keyword",
+              "value": "coffee recipe",
+              "type": "string"
+            },
+            {
+              "id": "7df5da13-015d-548e-84bd-b77bb7d0ecf0",
+              "name": "sample_size",
+              "value": 5,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ce065bcd-5908-5998-801c-63916fb1246d",
+      "name": "Set Niche Keyword",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        200,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.agentapigate.ai/v1/tiktok/search/videos",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "keywords",
+              "value": "={{ $json.niche_keyword }}"
+            },
+            {
+              "name": "limit",
+              "value": "={{ $json.sample_size }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 45000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "cd2dabbb-b7f1-5d9e-b4e4-2a26d7f9e6bc",
+      "name": "Search TikTok Videos",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        460,
+        100
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "AGENTAPIGATE_HEADER_AUTH",
+          "name": "AgentAPIGate Header Auth (X-API-Key)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.agentapigate.ai/v1/instagram/reels/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "keyword",
+              "value": "={{ $json.niche_keyword }}"
+            },
+            {
+              "name": "limit",
+              "value": "={{ $json.sample_size }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 45000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "e8a66fff-cbe4-516e-8529-dfb3e1aa47c8",
+      "name": "Search Instagram Reels",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        460,
+        340
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "AGENTAPIGATE_HEADER_AUTH",
+          "name": "AgentAPIGate Header Auth (X-API-Key)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "numberInputs": 2
+      },
+      "id": "1eb77749-92fd-5208-8c65-a53ddbdde015",
+      "name": "Merge Short Videos",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        720,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const clips = [];\nfor (const it of $input.all()) {\n  const d = it.json.data || {};\n  if (Array.isArray(d.items)) {\n    for (const v of d.items) {\n      const url = v.url || v.share_url || v.video_url || '';\n      if (!url) continue;\n      clips.push({\n        platform: 'tiktok',\n        author: v.author?.unique_id || v.author_username || '',\n        caption: v.desc || v.title || v.caption || '',\n        views: Number(v.play_count ?? v.views ?? v.stats?.playCount ?? 0),\n        likes: Number(v.digg_count ?? v.likes ?? v.stats?.diggCount ?? 0),\n        video_url: url,\n      });\n    }\n  }\n  if (Array.isArray(d.reels)) {\n    for (const r of d.reels) {\n      const url = r.url || r.permalink || (r.shortcode ? `https://www.instagram.com/reel/${r.shortcode}/` : '');\n      if (!url) continue;\n      clips.push({\n        platform: 'instagram_reels',\n        author: r.username || r.owner_username || '',\n        caption: r.caption || '',\n        views: Number(r.play_count ?? r.video_view_count ?? r.views ?? 0),\n        likes: Number(r.like_count ?? r.likes ?? 0),\n        video_url: url,\n      });\n    }\n  }\n}\nclips.sort((a, b) => (b.views + b.likes * 10) - (a.views + a.likes * 10));\nconst winner = clips[0] || { platform: 'none', video_url: '', caption: '', views: 0, likes: 0 };\nreturn [{ json: { ...winner, total_candidates_scanned: clips.length } }];"
+      },
+      "id": "9248621b-6558-5879-8f5c-5c7011ac437c",
+      "name": "Pick Top Viral Clip",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.agentapigate.ai/v1/media/short-video/subtitles",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "url",
+              "value": "={{ $json.video_url }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "7369c382-b346-58de-9031-ef700f0c2c5d",
+      "name": "Transcribe Winning Hook",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        220
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "AGENTAPIGATE_HEADER_AUTH",
+          "name": "AgentAPIGate Header Auth (X-API-Key)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const clip = $('Pick Top Viral Clip').first().json;\nconst sub = $input.first().json.data || {};\nconst segs = Array.isArray(sub.segments) ? sub.segments : [];\nconst openingHook = segs\n  .filter((s) => Number(s.start ?? 0) <= 5.5)\n  .map((s) => String(s.text || '').trim())\n  .join(' ')\n  .trim();\n\nreturn [{\n  json: {\n    platform: clip.platform,\n    author: clip.author,\n    video_url: clip.video_url,\n    views: clip.views,\n    likes: clip.likes,\n    opening_5s_hook: openingHook || String(sub.text || '').slice(0, 180),\n    full_transcript: sub.text || '',\n    srt: sub.srt || '',\n    duration_sec: sub.duration_sec || 0,\n  }\n}];"
+      },
+      "id": "7ab8b640-beac-562a-a9a7-81a68b33acf5",
+      "name": "Extract Opening 5s Hook",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        220
+      ]
+    }
+  ],
+  "connections": {
+    "When clicking 'Execute workflow'": {
+      "main": [
+        [
+          {
+            "node": "Set Niche Keyword",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Niche Keyword": {
+      "main": [
+        [
+          {
+            "node": "Search TikTok Videos",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Search Instagram Reels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search TikTok Videos": {
+      "main": [
+        [
+          {
+            "node": "Merge Short Videos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Instagram Reels": {
+      "main": [
+        [
+          {
+            "node": "Merge Short Videos",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Short Videos": {
+      "main": [
+        [
+          {
+            "node": "Pick Top Viral Clip",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick Top Viral Clip": {
+      "main": [
+        [
+          {
+            "node": "Transcribe Winning Hook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe Winning Hook": {
+      "main": [
+        [
+          {
+            "node": "Extract Opening 5s Hook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
