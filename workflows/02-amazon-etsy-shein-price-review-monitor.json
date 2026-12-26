@@ -1,0 +1,377 @@
+{
+  "name": "Multi-Marketplace Price & Catalog Monitor (Amazon, Etsy & Shein)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Amazon + Etsy + Shein Competitor Price Monitor\n\nQuery live product listings across **Amazon, Etsy, and Shein** in parallel on a schedule, normalize prices into a single table, and flag listings below your target alert threshold.\n\n### Setup (2 minutes)\n1. Get an API key at [agentapigate.ai](https://agentapigate.ai/?utm_source=n8n_hub&utm_medium=workflow&utm_campaign=ecommerce_price_monitor)\n2. Create a **Header Auth** credential (`Name: X-API-Key`, `Value: aag_live_...`)\n3. Update `search_query` and `alert_under_usd` in **Set Search Criteria**.\n4. Connect your Slack, Email, or Google Sheets node to **Filter Price Alerts**.",
+        "height": 340,
+        "width": 480,
+        "color": 4
+      },
+      "id": "9d0ffd70-2ee4-5ac8-8495-86b7890563ad",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -280,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Parallel Marketplace Fetch\n- Amazon: `GET /v1/amazon/products/search`\n- Etsy: `GET /v1/commerce/etsy/search`\n- Shein: `GET /v1/ecommerce/shein/search`\nAll 3 share a single pay-per-call balance with zero monthly lock-in.",
+        "height": 170,
+        "width": 380,
+        "color": 5
+      },
+      "id": "b730a2a5-182f-592e-a199-18eb0ef93084",
+      "name": "Verified Live Endpoints",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        420,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      },
+      "id": "7467dfb2-c8bf-5763-967f-31541d31ecad",
+      "name": "Every 24 Hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -60,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5ff45f4e-f0d3-5d33-a0da-39e7ed2fa5c1",
+              "name": "search_query",
+              "value": "linen shirt",
+              "type": "string"
+            },
+            {
+              "id": "e353354f-f25c-5e73-b4d0-00ae439deff5",
+              "name": "results_per_marketplace",
+              "value": 5,
+              "type": "number"
+            },
+            {
+              "id": "7560d197-c3ca-5a8d-be51-27ca2dc0c254",
+              "name": "alert_under_usd",
+              "value": 40,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ca53e242-acc7-57d2-b6af-3ee41d54e960",
+      "name": "Set Search Criteria",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        180,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.agentapigate.ai/v1/amazon/products/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "query",
+              "value": "={{ $json.search_query }}"
+            },
+            {
+              "name": "limit",
+              "value": "={{ $json.results_per_marketplace }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 45000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "e7d4decf-fc30-5f35-82e1-0aa260c86a9a",
+      "name": "Search Amazon Products",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        460,
+        40
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "AGENTAPIGATE_HEADER_AUTH",
+          "name": "AgentAPIGate Header Auth (X-API-Key)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.agentapigate.ai/v1/commerce/etsy/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "query",
+              "value": "={{ $json.search_query }}"
+            },
+            {
+              "name": "limit",
+              "value": "={{ $json.results_per_marketplace }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 45000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "aff823a6-20c8-5734-adb1-7f3b7d5e1505",
+      "name": "Search Etsy Products",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        460,
+        220
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "AGENTAPIGATE_HEADER_AUTH",
+          "name": "AgentAPIGate Header Auth (X-API-Key)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.agentapigate.ai/v1/ecommerce/shein/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "query",
+              "value": "={{ $json.search_query }}"
+            },
+            {
+              "name": "limit",
+              "value": "={{ $json.results_per_marketplace }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 45000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "87e9d935-a14a-5b99-8435-054e4c1a9153",
+      "name": "Search Shein Products",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        460,
+        400
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "AGENTAPIGATE_HEADER_AUTH",
+          "name": "AgentAPIGate Header Auth (X-API-Key)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "id": "394a5d69-c55e-51bb-8836-3110873b5370",
+      "name": "Merge Marketplaces",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        740,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const threshold = Number($('Set Search Criteria').first().json.alert_under_usd || 40);\nconst parsePrice = (val) => {\n  if (typeof val === 'number' && Number.isFinite(val)) return val;\n  if (typeof val === 'string') {\n    const m = val.replace(/,/g, '').match(/(\\d+(?:\\.\\d+)?)/);\n    return m ? Number(m[1]) : null;\n  }\n  return null;\n};\n\nconst rows = [];\nconst all = $input.all();\nfor (const item of all) {\n  const d = item.json.data || {};\n  const list = Array.isArray(d.items) ? d.items : (Array.isArray(d.products) ? d.products : []);\n  const source = Array.isArray(d.products) ? 'shein' : (d.total_results !== undefined ? 'etsy' : 'amazon');\n  for (const p of list) {\n    const price = parsePrice(p.price ?? p.sale_price ?? p.price_usd ?? p.amount);\n    rows.push({\n      json: {\n        marketplace: source,\n        title: p.title || p.name || p.goods_name || 'Untitled',\n        price_usd: price,\n        rating: p.rating ?? p.stars ?? null,\n        reviews_count: p.reviews_count ?? p.review_count ?? null,\n        url: p.url || p.link || p.product_url || '',\n        below_threshold: price !== null && price <= threshold,\n        checked_at: new Date().toISOString(),\n      }\n    });\n  }\n}\nrows.sort((a, b) => (a.json.price_usd ?? 999999) - (b.json.price_usd ?? 999999));\nreturn rows;"
+      },
+      "id": "f06ce7da-a39c-5f64-8586-11dac5acf971",
+      "name": "Normalize & Flag Price Alerts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        980,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "a8a90194-98a7-5031-8474-0cd9daac26c3",
+              "leftValue": "={{ $json.below_threshold }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "3d3f7b07-5e3a-5f72-9d54-fb1610cdcd0b",
+      "name": "Filter Price Alerts",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1220,
+        220
+      ]
+    }
+  ],
+  "connections": {
+    "Every 24 Hours": {
+      "main": [
+        [
+          {
+            "node": "Set Search Criteria",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Search Criteria": {
+      "main": [
+        [
+          {
+            "node": "Search Amazon Products",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Search Etsy Products",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Search Shein Products",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Amazon Products": {
+      "main": [
+        [
+          {
+            "node": "Merge Marketplaces",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Etsy Products": {
+      "main": [
+        [
+          {
+            "node": "Merge Marketplaces",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Search Shein Products": {
+      "main": [
+        [
+          {
+            "node": "Merge Marketplaces",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Merge Marketplaces": {
+      "main": [
+        [
+          {
+            "node": "Normalize & Flag Price Alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize & Flag Price Alerts": {
+      "main": [
+        [
+          {
+            "node": "Filter Price Alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
