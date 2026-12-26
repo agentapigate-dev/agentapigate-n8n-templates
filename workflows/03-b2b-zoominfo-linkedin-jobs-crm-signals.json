@@ -1,0 +1,279 @@
+{
+  "name": "B2B Lead Enrichment & Live Hiring Signals (ZoomInfo + LinkedIn Jobs) to CRM",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## B2B Company Directory + Live Hiring Intent Pipeline\n\nDiscover target accounts by industry and region via **ZoomInfo Directory**, combine them with live **LinkedIn Jobs** hiring signals, and score high-intent accounts ready for HubSpot, Salesforce, or Airtable.\n\n### Setup (2 minutes)\n1. Create an API key at [agentapigate.ai](https://agentapigate.ai/?utm_source=n8n_hub&utm_medium=workflow&utm_campaign=b2b_hiring_signals_crm)\n2. Add a **Header Auth** credential (`Name: X-API-Key`, `Value: aag_live_...`)\n3. Customize `industry`, `location`, and `role_query` in **Set ICP Filters**.\n4. Connect the **Score CRM-Ready Leads** output to your CRM node.",
+        "height": 340,
+        "width": 480,
+        "color": 4
+      },
+      "id": "42304d6a-06f8-5ceb-8fe3-e1b8d201eed8",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -260,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      },
+      "id": "95d6d4b7-fe0d-5e1b-a6e2-d39986ed95af",
+      "name": "Every 24 Hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -40,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "509264d6-73c6-5247-a246-a9889df2619c",
+              "name": "industry",
+              "value": "software",
+              "type": "string"
+            },
+            {
+              "id": "6b9036ee-bd18-5b3d-8478-c5260d2c6dab",
+              "name": "location",
+              "value": "california",
+              "type": "string"
+            },
+            {
+              "id": "1fa441b1-3d08-5968-aff4-0e09440cc919",
+              "name": "role_query",
+              "value": "AI Engineer",
+              "type": "string"
+            },
+            {
+              "id": "23d2eb5a-1a2e-5ea9-b3d5-683b7854a113",
+              "name": "job_location",
+              "value": "San Francisco",
+              "type": "string"
+            },
+            {
+              "id": "02261b4f-4efc-5c32-ad48-dd5025b88816",
+              "name": "limit",
+              "value": 10,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "52b7d698-95d1-51fe-aa10-c99e7e8eebd3",
+      "name": "Set ICP Filters",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        200,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.agentapigate.ai/v1/b2b/zoominfo/directory",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "industry",
+              "value": "={{ $json.industry }}"
+            },
+            {
+              "name": "location",
+              "value": "={{ $json.location }}"
+            },
+            {
+              "name": "limit",
+              "value": "={{ $json.limit }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 45000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "a8e6aa8d-68ed-50d4-b080-fda42d77d347",
+      "name": "Fetch ZoomInfo Target Accounts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        100
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "AGENTAPIGATE_HEADER_AUTH",
+          "name": "AgentAPIGate Header Auth (X-API-Key)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.agentapigate.ai/v1/linkedin/jobs/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "query",
+              "value": "={{ $json.role_query }}"
+            },
+            {
+              "name": "location",
+              "value": "={{ $json.job_location }}"
+            },
+            {
+              "name": "limit",
+              "value": "={{ $json.limit }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 45000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "3d5c4963-3b93-5d8f-8e30-a36a7cf1e6bb",
+      "name": "Fetch Live LinkedIn Job Openings",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        340
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "AGENTAPIGATE_HEADER_AUTH",
+          "name": "AgentAPIGate Header Auth (X-API-Key)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "numberInputs": 2
+      },
+      "id": "29849f33-0b54-529f-87af-f806c41263df",
+      "name": "Combine Accounts & Jobs",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        740,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst companies = [];\nconst jobs = [];\n\nfor (const it of items) {\n  const d = it.json.data || {};\n  if (Array.isArray(d.companies)) companies.push(...d.companies);\n  if (Array.isArray(d.items)) jobs.push(...d.items);\n}\n\nconst jobByCompany = new Map();\nfor (const j of jobs) {\n  const cname = String(j.company || j.company_name || '').trim().toLowerCase();\n  if (!cname) continue;\n  if (!jobByCompany.has(cname)) jobByCompany.set(cname, []);\n  jobByCompany.get(cname).push({\n    title: j.title || j.job_title || '',\n    location: j.location || '',\n    url: j.url || j.job_url || '',\n  });\n}\n\nconst out = [];\nfor (const c of companies) {\n  const name = String(c.name || c.company_name || '').trim();\n  const key = name.toLowerCase();\n  const matchedJobs = jobByCompany.get(key) || [];\n  out.push({\n    json: {\n      record_type: 'directory_account',\n      company_name: name,\n      website: c.website || c.domain || '',\n      location: c.location || c.headquarters || '',\n      employees: c.employees || c.employee_count || null,\n      revenue: c.revenue || null,\n      active_role_matches: matchedJobs.length,\n      intent_score: matchedJobs.length > 0 ? 90 : 60,\n      sample_open_roles: matchedJobs.slice(0, 3),\n    }\n  });\n}\n\nfor (const [cname, roleList] of jobByCompany.entries()) {\n  if (!out.some((r) => r.json.company_name.toLowerCase() === cname)) {\n    out.push({\n      json: {\n        record_type: 'active_hiring_signal',\n        company_name: roleList[0] ? (jobs.find((j) => String(j.company || j.company_name || '').trim().toLowerCase() === cname)?.company || cname) : cname,\n        website: '',\n        location: roleList[0]?.location || '',\n        employees: null,\n        revenue: null,\n        active_role_matches: roleList.length,\n        intent_score: 85,\n        sample_open_roles: roleList.slice(0, 3),\n      }\n    });\n  }\n}\n\nout.sort((a, b) => b.json.intent_score - a.json.intent_score);\nreturn out;"
+      },
+      "id": "174888bf-fb5d-5ebe-8574-7925801b94c3",
+      "name": "Score CRM-Ready Leads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        980,
+        220
+      ]
+    }
+  ],
+  "connections": {
+    "Every 24 Hours": {
+      "main": [
+        [
+          {
+            "node": "Set ICP Filters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set ICP Filters": {
+      "main": [
+        [
+          {
+            "node": "Fetch ZoomInfo Target Accounts",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fetch Live LinkedIn Job Openings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch ZoomInfo Target Accounts": {
+      "main": [
+        [
+          {
+            "node": "Combine Accounts & Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Live LinkedIn Job Openings": {
+      "main": [
+        [
+          {
+            "node": "Combine Accounts & Jobs",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Combine Accounts & Jobs": {
+      "main": [
+        [
+          {
+            "node": "Score CRM-Ready Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
