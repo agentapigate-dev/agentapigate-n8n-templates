@@ -1,0 +1,328 @@
+{
+  "name": "SEO & Competitor Intelligence Monitor (Google SERP, Trends & Domain Traffic)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Automated Google SERP, Trends & Competitor Traffic Brief\n\nTrack top organic search rankings, 90-day keyword momentum, and competitor monthly domain visits in one weekly brief — no brittle scrapers or separate vendor subscriptions.\n\n### Setup (2 minutes)\n1. Create an API key at [agentapigate.ai](https://agentapigate.ai/?utm_source=n8n_hub&utm_medium=workflow&utm_campaign=serp_trends_traffic_monitor)\n2. Add a **Header Auth** credential (`Name: X-API-Key`, `Value: aag_live_...`)\n3. Set your `target_query`, `trend_keywords`, and `competitor_domain` in **Set SEO Targets**.\n4. Wire **Build Weekly SEO Digest** to Slack, Email, or Notion.",
+        "height": 340,
+        "width": 480,
+        "color": 4
+      },
+      "id": "924d4430-fa57-54ae-aeed-0a90859383d8",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -280,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 168
+            }
+          ]
+        }
+      },
+      "id": "9f310442-8826-5a73-9efe-21dc77bfedbc",
+      "name": "Every 168 Hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -60,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b988e475-f9c9-587f-835a-d6eb0ed1d959",
+              "name": "target_query",
+              "value": "ai agent workflow automation",
+              "type": "string"
+            },
+            {
+              "id": "a6415a76-3eb8-55db-82f7-3e56f13817db",
+              "name": "trend_keywords",
+              "value": "n8n,zapier",
+              "type": "string"
+            },
+            {
+              "id": "aae7293a-1440-52b0-852c-61fde3f07d3c",
+              "name": "time_range",
+              "value": "past_90_days",
+              "type": "string"
+            },
+            {
+              "id": "1bc3fd4b-04c5-5570-888a-146dc632d50d",
+              "name": "competitor_domain",
+              "value": "stripe.com",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a9ef5d31-a329-5229-9249-7e8721104647",
+      "name": "Set SEO Targets",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        180,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.agentapigate.ai/v1/search/google/web",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $json.target_query }}"
+            },
+            {
+              "name": "limit",
+              "value": "10"
+            },
+            {
+              "name": "gl",
+              "value": "us"
+            },
+            {
+              "name": "hl",
+              "value": "en"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 45000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "ddf94674-8b45-5e27-8aab-2036e2de1859",
+      "name": "Fetch Google Organic SERP",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        460,
+        40
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "AGENTAPIGATE_HEADER_AUTH",
+          "name": "AgentAPIGate Header Auth (X-API-Key)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.agentapigate.ai/v1/search/google/trends_interest",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "keywords",
+              "value": "={{ $json.trend_keywords }}"
+            },
+            {
+              "name": "time_range",
+              "value": "={{ $json.time_range }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 45000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "70c56a8f-498d-5f1a-b28d-760049d1188b",
+      "name": "Fetch Google Trends Interest",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        460,
+        220
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "AGENTAPIGATE_HEADER_AUTH",
+          "name": "AgentAPIGate Header Auth (X-API-Key)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.agentapigate.ai/v1/b2b/similarweb/overview",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "domain",
+              "value": "={{ $json.competitor_domain }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 45000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "527b83cc-48a9-5b87-bf8b-02a5194a93bc",
+      "name": "Fetch Competitor Domain Traffic",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        460,
+        400
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "AGENTAPIGATE_HEADER_AUTH",
+          "name": "AgentAPIGate Header Auth (X-API-Key)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "id": "f481a13c-e5d7-5379-aadb-6e6c4f0594bb",
+      "name": "Combine SEO Signals",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        740,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Set SEO Targets').first().json;\nlet serpItems = [];\nlet trendData = null;\nlet trafficData = null;\n\nfor (const it of $input.all()) {\n  const d = it.json.data || {};\n  if (Array.isArray(d.keywords) && d.time_range) trendData = d;\n  else if (Array.isArray(d.items)) serpItems = d.items;\n  else if (d.monthly_visits !== undefined || d.global_rank !== undefined) trafficData = d;\n}\n\nconst topSerp = serpItems.slice(0, 5).map((r, i) => ({\n  rank: r.position ?? (i + 1),\n  title: r.title || '',\n  url: r.url || r.link || '',\n}));\n\nconst summaryLines = [\n  `SEO & Competitor Brief (${new Date().toISOString().slice(0, 10)})`,\n  `Query: ${cfg.target_query} — Top 5 SERP:`,\n  ...topSerp.map((r) => `  #${r.rank} ${r.title} (${r.url})`),\n  `Competitor (${cfg.competitor_domain}): Global Rank #${trafficData?.global_rank ?? 'N/A'} | Monthly Visits: ${trafficData?.monthly_visits ?? 'N/A'}`,\n];\n\nreturn [{\n  json: {\n    generated_at: new Date().toISOString(),\n    target_query: cfg.target_query,\n    top_serp: topSerp,\n    trends_snapshot: trendData,\n    competitor_traffic: {\n      domain: trafficData?.domain || cfg.competitor_domain,\n      global_rank: trafficData?.global_rank ?? null,\n      monthly_visits: trafficData?.monthly_visits ?? null,\n      bounce_rate: trafficData?.bounce_rate ?? null,\n      pages_per_visit: trafficData?.pages_per_visit ?? null,\n    },\n    markdown_brief: summaryLines.join('\\n'),\n  }\n}];"
+      },
+      "id": "9b10de69-d1e7-523b-8a38-2909b8a0b8ae",
+      "name": "Build Weekly SEO Digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        980,
+        220
+      ]
+    }
+  ],
+  "connections": {
+    "Every 168 Hours": {
+      "main": [
+        [
+          {
+            "node": "Set SEO Targets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set SEO Targets": {
+      "main": [
+        [
+          {
+            "node": "Fetch Google Organic SERP",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fetch Google Trends Interest",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fetch Competitor Domain Traffic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Google Organic SERP": {
+      "main": [
+        [
+          {
+            "node": "Combine SEO Signals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Google Trends Interest": {
+      "main": [
+        [
+          {
+            "node": "Combine SEO Signals",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Fetch Competitor Domain Traffic": {
+      "main": [
+        [
+          {
+            "node": "Combine SEO Signals",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Combine SEO Signals": {
+      "main": [
+        [
+          {
+            "node": "Build Weekly SEO Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
