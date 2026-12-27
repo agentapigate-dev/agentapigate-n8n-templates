@@ -1,104 +1,170 @@
 {
-  "name": "Extract Uncaptioned YouTube, TikTok & Reels Subtitles (JSON, SRT, VTT) into AI RAG Chunks",
+  "name": "Batch Short-Video Subtitle Extraction to RAG Vector Store, AI Chapter Summary & Sheets Sync",
   "nodes": [
     {
       "parameters": {
-        "content": "## Step 1: Configure Video Input & Credentials\n\nExtract word-accurate transcripts plus **JSON segments, SRT, and VTT** from YouTube, TikTok, Instagram Reels, or direct `.mp4` URLs — even when native captions are missing.\n\n### Quick Setup (2 minutes)\n1. Create a pay-per-call API key at [agentapigate.ai](https://agentapigate.ai/?utm_source=n8n_hub&utm_medium=workflow&utm_campaign=short_video_subtitles_rag) ($0.003/call, $0 on error)\n2. Create an n8n **Header Auth** credential: Header Name `X-API-Key`, Value `aag_live_...`\n3. Paste any video URL in **Set Video Input** and click **Execute workflow**.",
+        "content": "## 1. Architecture & Data Flow Overview\n\nProduction pipeline that turns uncaptioned **YouTube Shorts, TikTok, Instagram Reels, or direct `.mp4` URLs** into searchable RAG vector chunks, chapter summaries, and burn-in SRT/VTT subtitles.\n\n**4-Stage Flow:**\n1. **Ingest & Batch**: Poll pending rows from Google Sheets hourly (or trigger on demand via Webhook) and iterate safely with `SplitInBatches`.\n2. **Extract**: Call `GET /v1/media/short-video/subtitles` on [AgentAPIGate](https://agentapigate.ai/?utm_source=n8n_hub&utm_medium=workflow&utm_campaign=short_video_subtitles_rag) for timestamped JSON segments + SRT + VTT (`$0.003/call`, `$0` on error).\n3. **Guard & Alert**: Route API errors or silent clips into an error log sheet + Slack alert without crashing the batch.\n4. **Chunk, Summarize & Index**: Build 500-token sliding-window chunks with timeline metadata, generate chapter summaries + keywords via OpenAI, upsert vectors to Qdrant, and sync status back to Google Sheets.",
         "height": 340,
-        "width": 460,
+        "width": 620,
         "color": 4
       },
-      "id": "c6bb75c0-aed2-5701-bb68-72e653548c39",
-      "name": "Setup Guide",
+      "id": "a1000001-2657-4001-8001-000000000001",
+      "name": "1. Architecture & Data Flow Overview",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -240,
-        -180
+        -380,
+        -360
       ]
     },
     {
       "parameters": {
-        "content": "## Step 2: Transcribe & Validate Speech\nCalls `GET /v1/media/short-video/subtitles`, checks whether speech was detected, and routes silent clips cleanly without crashing downstream LLM nodes.",
-        "height": 220,
-        "width": 420,
-        "color": 5
-      },
-      "id": "d295d33a-fed6-5904-ae04-a3b573c409a6",
-      "name": "Transcription & Guardrail",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        360,
-        -160
-      ]
-    },
-    {
-      "parameters": {
-        "content": "## Step 3: Build RAG Chunks + Export SRT/VTT\nSplits timestamped segments into 500-char RAG chunks for vector DBs (Pinecone/Qdrant/Supabase), builds an LLM summary prompt, and converts SRT/VTT into downloadable files.",
-        "height": 220,
-        "width": 480,
+        "content": "## 2. 2-Minute Setup & API Key Configuration\n\n1. **AgentAPIGate Credential**: Create an API key at [agentapigate.ai](https://agentapigate.ai/?utm_source=n8n_hub&utm_medium=workflow&utm_campaign=short_video_subtitles_rag) and add an n8n **Header Auth** credential:\n   - **Header Name**: `Authorization`\n   - **Header Value**: `Bearer aag_live_YOUR_API_KEY`\n2. **Google Sheets**: Connect a sheet with tabs `VideoQueue` (`video_url`, `language`, `status`, `executive_summary`, `keywords`, `chunk_count`, `srt_preview`, `indexed_at`) and `ErrorLog`.\n3. **OpenAI & Qdrant**: Attach your OpenAI credential (used for `gpt-4o-mini` summaries + `text-embedding-3-small`) and Qdrant collection `short_video_rag_chunks`.\n4. **Slack (Optional)**: Pick your `#rag-pipeline-alerts` channel for failure notifications.",
+        "height": 340,
+        "width": 560,
         "color": 6
       },
-      "id": "701a2d5d-86c8-5f33-b03b-ff62518d93ac",
-      "name": "RAG & Subtitle Export",
+      "id": "a1000001-2657-4001-8001-000000000002",
+      "name": "2. 2-Minute Setup & API Key Configuration",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        280,
+        -360
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Production Error Handling & Retry Logic\n\n- **Transient Retry**: `Extract Subtitles (AgentAPIGate HTTP)` enables `retryOnFail` (`3` attempts, `3000ms` backoff) and `continueRegularOutput` so one broken or private URL never aborts a 100-video batch.\n- **Deterministic Routing**: `Validate Extraction & Speech Detected` verifies `$json.ok === true` AND non-empty spoken transcript text (`data.text.length > 0`).\n- **Observability**: Any HTTP error, unreachable link, or silent clip routes to `Format Error Details` -> parallel `Log Failure to Google Sheets` + `Send Failure Alert (Slack)` before advancing the batch loop cleanly.",
+        "height": 340,
+        "width": 560,
+        "color": 3
+      },
+      "id": "a1000001-2657-4001-8001-000000000003",
+      "name": "3. Production Error Handling & Retry Logic",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
         880,
-        -160
-      ]
-    },
-    {
-      "parameters": {},
-      "id": "21fefd21-93e4-57e1-93fa-89f1b3936ee8",
-      "name": "When clicking 'Execute workflow'",
-      "type": "n8n-nodes-base.manualTrigger",
-      "typeVersion": 1,
-      "position": [
-        -180,
-        220
+        -360
       ]
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
+        "content": "## 4. RAG Chunking & Vector DB Customization\n\n- **500-Token Sliding Window**: The Code node groups timestamped `segments[]` into `~500`-token (`2,000`-char) chunks with `75`-token overlap so semantic boundaries stay intact across short-video cuts.\n- **Citation-Ready Metadata**: Every vector document carries `source_url`, `platform`, `start_sec`, `end_sec`, `timestamp_range` (`HH:MM:SS-HH:MM:SS`), `chunk_index`, and `detected_language` for deep-linked RAG answers.\n- **Swap Vector Store in 1 Click**: Replace `Upsert Chunks to Qdrant Vector Store` with n8n's native **Supabase Vector Store** or **Pinecone Vector Store** node using the exact same `OpenAI Embeddings` and `Default Data Loader` sub-nodes.",
+        "height": 340,
+        "width": 680,
+        "color": 5
+      },
+      "id": "a1000001-2657-4001-8001-000000000004",
+      "name": "4. RAG Chunking & Vector DB Customization",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1480,
+        -360
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
             {
-              "id": "eb692bf5-5286-5396-b3b7-1e8a418992c5",
-              "name": "video_url",
-              "value": "https://www.youtube.com/watch?v=jNQXAC9IVRw",
-              "type": "string"
-            },
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "a1000001-2657-4001-8002-000000000005",
+      "name": "Schedule Trigger (Hourly Queue Poll)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -340,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "short-video-subtitles-rag",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "a1000001-2657-4001-8002-000000000006",
+      "name": "Webhook Trigger (On-Demand Video URL)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -340,
+        300
+      ],
+      "webhookId": "a1000001-2657-4001-8002-webhook00001"
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "VideoQueue",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
             {
-              "id": "93b5c3f7-8cee-58b9-ace4-5b4afdd401da",
-              "name": "language",
-              "value": "en",
-              "type": "string"
-            },
-            {
-              "id": "4ed72240-ce04-5ee0-aa3e-dd32c979626e",
-              "name": "chunk_chars",
-              "value": 500,
-              "type": "number"
-            },
-            {
-              "id": "c973db9f-0ba0-54bc-bf11-356824e0a5c8",
-              "name": "subtitle_format",
-              "value": "srt",
-              "type": "string"
+              "lookupColumn": "status",
+              "lookupValue": "pending"
             }
           ]
         },
         "options": {}
       },
-      "id": "ea95ab55-33c3-5192-827e-40d1096be411",
-      "name": "Set Video Input",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
+      "id": "a1000001-2657-4001-8002-000000000007",
+      "name": "Read Pending Video URLs (Google Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
       "position": [
-        60,
-        220
+        -60,
+        80
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "GOOGLE_SHEETS_CREDENTIAL",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const incoming = $input.all();\nconst normalized = [];\n\nfor (const item of incoming) {\n  const raw = item.json?.body && typeof item.json.body === 'object' ? item.json.body : (item.json || {});\n  const urlList = Array.isArray(raw.video_urls)\n    ? raw.video_urls\n    : raw.video_url\n      ? [raw.video_url]\n      : ['https://www.youtube.com/watch?v=jNQXAC9IVRw'];\n\n  for (const candidate of urlList) {\n    const cleanUrl = String(candidate || '').trim();\n    if (!cleanUrl || !/^https?:\\/\\//i.test(cleanUrl)) continue;\n    normalized.push({\n      json: {\n        video_url: cleanUrl,\n        language: String(raw.language || 'en').trim().toLowerCase() || 'en',\n        chunk_tokens: Math.min(1000, Math.max(150, Number(raw.chunk_tokens || 500))),\n        overlap_tokens: Math.min(200, Math.max(0, Number(raw.overlap_tokens || 75))),\n        subtitle_format: String(raw.subtitle_format || 'srt').toLowerCase() === 'vtt' ? 'vtt' : 'srt',\n        row_number: raw.row_number ?? null,\n        enqueued_at: new Date().toISOString(),\n      },\n    });\n  }\n}\n\nreturn normalized;"
+      },
+      "id": "a1000001-2657-4001-8002-000000000008",
+      "name": "Normalize Webhook & Batch Inputs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        200,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "a1000001-2657-4001-8002-000000000009",
+      "name": "Loop Over Videos (SplitInBatches)",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        460,
+        180
       ]
     },
     {
@@ -117,6 +183,10 @@
             {
               "name": "language",
               "value": "={{ $json.language }}"
+            },
+            {
+              "name": "format",
+              "value": "json"
             }
           ]
         },
@@ -129,18 +199,22 @@
           }
         }
       },
-      "id": "7e9f07db-f79d-55e7-b535-df3b117108c3",
-      "name": "Generate Subtitles (JSON + SRT + VTT)",
+      "id": "a1000001-2657-4001-8002-000000000010",
+      "name": "Extract Subtitles (AgentAPIGate HTTP)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        320,
-        220
+        720,
+        180
       ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput",
       "credentials": {
         "httpHeaderAuth": {
-          "id": "AGENTAPIGATE_HEADER_AUTH",
-          "name": "AgentAPIGate Header Auth (X-API-Key)"
+          "id": "AGENTAPIGATE_BEARER_AUTH",
+          "name": "AgentAPIGate Bearer Auth (Authorization: Bearer)"
         }
       }
     },
@@ -154,8 +228,17 @@
           },
           "conditions": [
             {
-              "id": "cbedf908-cecd-5d42-a6c6-6741677d3560",
-              "leftValue": "={{ ($json.data?.text || '').trim().length }}",
+              "id": "cond-ok-flag",
+              "leftValue": "={{ $json.ok === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "cond-has-speech",
+              "leftValue": "={{ String($json.data?.text || '').trim().length }}",
               "rightValue": 0,
               "operator": {
                 "type": "number",
@@ -167,177 +250,550 @@
         },
         "options": {}
       },
-      "id": "20aaf2aa-5388-521f-82c1-7f63d8c85d71",
-      "name": "Has Spoken Transcript?",
+      "id": "a1000001-2657-4001-8002-000000000011",
+      "name": "Validate Extraction & Speech Detected",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        580,
-        220
+        980,
+        180
       ]
     },
     {
       "parameters": {
-        "jsCode": "const payload = $input.first().json;\nconst data = payload.data || {};\nconst cfg = $('Set Video Input').first().json;\nconst text = String(data.text || '').trim();\nconst segments = Array.isArray(data.segments) ? data.segments : [];\nconst maxChars = Number(cfg.chunk_chars || 500);\n\nconst chunks = [];\nlet buf = '';\nlet startSec = 0;\nlet endSec = 0;\n\nfor (const seg of segments) {\n  const segText = String(seg.text || '').trim();\n  if (!segText) continue;\n  if (!buf) startSec = Number(seg.start ?? 0);\n  if ((buf + ' ' + segText).trim().length > maxChars && buf) {\n    chunks.push({ chunk_index: chunks.length, start_sec: startSec, end_sec: endSec, text: buf.trim() });\n    buf = segText;\n    startSec = Number(seg.start ?? endSec);\n  } else {\n    buf = (buf ? buf + ' ' : '') + segText;\n  }\n  endSec = Number(seg.end ?? startSec);\n}\nif (buf) chunks.push({ chunk_index: chunks.length, start_sec: startSec, end_sec: endSec, text: buf.trim() });\n\nreturn [{\n  json: {\n    source_url: cfg.video_url,\n    platform: data.platform || 'unknown',\n    detected_language: data.detected_language || 'en',\n    duration_sec: data.duration_sec || 0,\n    word_count: data.word_count || 0,\n    transcript_text: text,\n    srt: data.srt || '',\n    vtt: data.vtt || '',\n    rag_chunk_count: chunks.length,\n    rag_chunks: chunks,\n    summary_prompt: `Summarize this video transcript into 3 key takeaways, 1 quote, and 3 tags:\\n\\n${text.slice(0, 6000)}`,\n  }\n}];"
+        "assignments": {
+          "assignments": [
+            {
+              "id": "err-url",
+              "name": "video_url",
+              "value": "={{ $('Loop Over Videos (SplitInBatches)').item.json.video_url }}",
+              "type": "string"
+            },
+            {
+              "id": "err-status",
+              "name": "status",
+              "value": "={{ $json.ok === true ? 'no_speech_detected' : 'extraction_failed' }}",
+              "type": "string"
+            },
+            {
+              "id": "err-code",
+              "name": "error_code",
+              "value": "={{ $json.error?.code || ($json.ok === true ? 'NO_SPEECH' : 'HTTP_UPSTREAM_ERROR') }}",
+              "type": "string"
+            },
+            {
+              "id": "err-msg",
+              "name": "error_message",
+              "value": "={{ $json.error?.message || $json.message || 'Video returned empty transcript or failed validation ($0 charged on error).' }}",
+              "type": "string"
+            },
+            {
+              "id": "err-ts",
+              "name": "failed_at",
+              "value": "={{ new Date().toISOString() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
       },
-      "id": "5ea8353f-88c9-530c-a266-a09ed63d9e12",
-      "name": "Build RAG Chunks & Prompt",
+      "id": "a1000001-2657-4001-8002-000000000012",
+      "name": "Format Error Details",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1240,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "ErrorLog",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "id": "a1000001-2657-4001-8002-000000000013",
+      "name": "Log Failure to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1520,
+        360
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "GOOGLE_SHEETS_CREDENTIAL",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0123456789",
+          "mode": "id"
+        },
+        "text": "={{ ':warning: *Subtitle RAG Pipeline Failure*\\n• *URL*: ' + $json.video_url + '\\n• *Status*: `' + $json.status + '` (`' + $json.error_code + '`)\\n• *Detail*: ' + $json.error_message + '\\n• *Time*: ' + $json.failed_at }}",
+        "otherOptions": {}
+      },
+      "id": "a1000001-2657-4001-8002-000000000014",
+      "name": "Send Failure Alert (Slack)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1520,
+        540
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "slackApi": {
+          "id": "SLACK_API_CREDENTIAL",
+          "name": "Slack Bot API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $input.first().json || {};\nconst data = payload.data || {};\nconst itemCfg = $('Loop Over Videos (SplitInBatches)').item.json || {};\n\nconst fullText = String(data.text || '').replace(/\\s+/g, ' ').trim();\nconst rawSegments = Array.isArray(data.segments) ? data.segments : [];\nconst targetTokens = Number(itemCfg.chunk_tokens || 500);\nconst overlapTokens = Number(itemCfg.overlap_tokens || 75);\nconst approxCharsPerToken = 4;\nconst maxChars = targetTokens * approxCharsPerToken;\nconst overlapChars = overlapTokens * approxCharsPerToken;\n\nconst formatHms = (sec) => {\n  const total = Math.max(0, Math.floor(Number(sec) || 0));\n  const h = String(Math.floor(total / 3600)).padStart(2, '0');\n  const m = String(Math.floor((total % 3600) / 60)).padStart(2, '0');\n  const s = String(total % 60).padStart(2, '0');\n  return `${h}:${m}:${s}`;\n};\n\nconst cleanSegments = rawSegments\n  .map((seg) => ({\n    start: Number(seg.start ?? 0),\n    end: Number(seg.end ?? seg.start ?? 0),\n    text: String(seg.text || '').replace(/\\s+/g, ' ').trim(),\n  }))\n  .filter((seg) => seg.text.length > 0);\n\nconst chunks = [];\nif (cleanSegments.length > 0) {\n  let idx = 0;\n  while (idx < cleanSegments.length) {\n    const startSec = cleanSegments[idx].start;\n    let endSec = cleanSegments[idx].end;\n    let buf = '';\n    let cursor = idx;\n\n    while (cursor < cleanSegments.length) {\n      const nextText = cleanSegments[cursor].text;\n      if (buf && (buf.length + 1 + nextText.length) > maxChars) break;\n      buf = buf ? `${buf} ${nextText}` : nextText;\n      endSec = cleanSegments[cursor].end;\n      cursor++;\n    }\n\n    chunks.push({\n      chunk_index: chunks.length,\n      start_sec: Number(startSec.toFixed(2)),\n      end_sec: Number(endSec.toFixed(2)),\n      timestamp_range: `${formatHms(startSec)}-${formatHms(endSec)}`,\n      est_tokens: Math.max(1, Math.ceil(buf.length / approxCharsPerToken)),\n      text: buf,\n    });\n\n    if (cursor >= cleanSegments.length) break;\n\n    // Rewind pointer to achieve sliding-window token overlap\n    let backChars = 0;\n    let nextStart = cursor;\n    while (nextStart > idx + 1 && backChars < overlapChars) {\n      nextStart--;\n      backChars += cleanSegments[nextStart].text.length + 1;\n    }\n    idx = nextStart > idx ? nextStart : cursor;\n  }\n} else if (fullText) {\n  for (let pos = 0; pos < fullText.length; pos += Math.max(200, maxChars - overlapChars)) {\n    const slice = fullText.slice(pos, pos + maxChars).trim();\n    if (!slice) continue;\n    chunks.push({\n      chunk_index: chunks.length,\n      start_sec: 0,\n      end_sec: Number(data.duration_sec || 0),\n      timestamp_range: `00:00:00-${formatHms(data.duration_sec || 0)}`,\n      est_tokens: Math.max(1, Math.ceil(slice.length / approxCharsPerToken)),\n      text: slice,\n    });\n  }\n}\n\nconst timelineLines = cleanSegments\n  .slice(0, 120)\n  .map((s) => `[${formatHms(s.start)}] ${s.text}`)\n  .join('\\n');\n\nreturn [{\n  json: {\n    video_url: itemCfg.video_url,\n    platform: data.platform || 'unknown',\n    detected_language: data.detected_language || itemCfg.language || 'en',\n    duration_sec: Number(data.duration_sec || 0),\n    word_count: Number(data.word_count || fullText.split(/\\s+/).filter(Boolean).length),\n    chunk_count: chunks.length,\n    rag_chunks: chunks.map((c) => ({ ...c, chunk_total: chunks.length })),\n    timeline_transcript: (timelineLines || fullText).slice(0, 12000),\n    full_transcript: fullText,\n    srt_preview: String(data.srt || '').slice(0, 1200),\n    vtt_preview: String(data.vtt || '').slice(0, 1200),\n    subtitle_format: itemCfg.subtitle_format || 'srt',\n    indexed_at: new Date().toISOString(),\n  },\n}];"
+      },
+      "id": "a1000001-2657-4001-8002-000000000015",
+      "name": "500-Token Sliding-Window RAG Chunker",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        840,
-        140
-      ]
-    },
-    {
-      "parameters": {
-        "fieldToSplitOut": "rag_chunks",
-        "include": "selectedOtherFields",
-        "fieldsToInclude": "source_url, platform, detected_language, duration_sec",
-        "options": {}
-      },
-      "id": "8bee9e08-285f-5c9d-ac0f-35445b71d62e",
-      "name": "Split RAG Chunks for Vector DB",
-      "type": "n8n-nodes-base.splitOut",
-      "typeVersion": 1,
-      "position": [
-        1100,
+        1240,
         60
       ]
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
+        "resource": "text",
+        "operation": "message",
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list"
+        },
+        "messages": {
+          "values": [
             {
-              "id": "89987e5f-9539-53a9-9fe5-0942f981d09b",
-              "name": "filename",
-              "value": "={{ 'subtitles_' + $json.platform + '.' + ($('Set Video Input').first().json.subtitle_format || 'srt') }}",
-              "type": "string"
+              "role": "system",
+              "content": "You are a precise media analyst. Return valid JSON ONLY with keys: title (string), executive_summary (2-3 crisp sentences), chapters (array of {timestamp, heading, summary}), and keywords (array of 5-8 concise tags)."
             },
             {
-              "id": "9ee640b8-9777-5826-85cd-cb998eea0deb",
-              "name": "subtitle_content",
-              "value": "={{ $('Set Video Input').first().json.subtitle_format === 'vtt' ? $json.vtt : $json.srt }}",
-              "type": "string"
-            },
-            {
-              "id": "71bb89df-7768-507a-a5e7-e6fc7d43c456",
-              "name": "summary_prompt",
-              "value": "={{ $json.summary_prompt }}",
-              "type": "string"
+              "role": "user",
+              "content": "={{ 'Video URL: ' + $json.video_url + '\\nPlatform: ' + $json.platform + '\\nLanguage: ' + $json.detected_language + '\\n\\nTimestamped Transcript:\\n' + $json.timeline_transcript }}"
             }
           ]
         },
+        "jsonOutput": true,
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "a1000001-2657-4001-8002-000000000016",
+      "name": "LLM Chapter Summary & Keywords (OpenAI)",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        1540,
+        -40
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "OPENAI_API_CREDENTIAL",
+          "name": "OpenAI API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "rag_chunks",
+        "include": "selectedOtherFields",
+        "fieldsToInclude": "video_url, platform, detected_language, duration_sec, indexed_at",
         "options": {}
       },
-      "id": "7833ebaa-d577-51bf-bab4-985e7afe0bd5",
-      "name": "Prepare Subtitle & Summary Payload",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
+      "id": "a1000001-2657-4001-8002-000000000017",
+      "name": "Split RAG Chunks for Embedding",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
       "position": [
-        1100,
-        240
+        1540,
+        140
       ]
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "e4d34e1f-6e66-5e3e-866b-66e232bdc0a6",
-              "name": "status",
-              "value": "no_speech_detected",
-              "type": "string"
-            },
-            {
-              "id": "b43eb3d9-41c4-5016-98ba-50e37ac4e5a9",
-              "name": "source_url",
-              "value": "={{ $('Set Video Input').first().json.video_url }}",
-              "type": "string"
-            },
-            {
-              "id": "795ce121-2e27-505a-a43b-22af94b49cc1",
-              "name": "note",
-              "value": "Video contained no spoken dialogue; skipped RAG indexing.",
-              "type": "string"
-            }
+        "model": "text-embedding-3-small",
+        "options": {}
+      },
+      "id": "a1000001-2657-4001-8002-000000000018",
+      "name": "OpenAI Embeddings (text-embedding-3-small)",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1760,
+        320
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "OPENAI_API_CREDENTIAL",
+          "name": "OpenAI API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.rag_chunks.text }}",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "source_url",
+                "value": "={{ $json.video_url }}"
+              },
+              {
+                "name": "platform",
+                "value": "={{ $json.platform }}"
+              },
+              {
+                "name": "detected_language",
+                "value": "={{ $json.detected_language }}"
+              },
+              {
+                "name": "chunk_index",
+                "value": "={{ String($json.rag_chunks.chunk_index) }}"
+              },
+              {
+                "name": "start_sec",
+                "value": "={{ String($json.rag_chunks.start_sec) }}"
+              },
+              {
+                "name": "end_sec",
+                "value": "={{ String($json.rag_chunks.end_sec) }}"
+              },
+              {
+                "name": "timestamp_range",
+                "value": "={{ $json.rag_chunks.timestamp_range }}"
+              }
+            ]
+          }
+        }
+      },
+      "id": "a1000001-2657-4001-8002-000000000019",
+      "name": "Default Data Loader (Chunk Metadata)",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1,
+      "position": [
+        1980,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "qdrantCollection": {
+          "__rl": true,
+          "value": "short_video_rag_chunks",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "id": "a1000001-2657-4001-8002-000000000020",
+      "name": "Upsert Chunks to Qdrant Vector Store",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1,
+      "position": [
+        1860,
+        140
+      ],
+      "credentials": {
+        "qdrantApi": {
+          "id": "QDRANT_API_CREDENTIAL",
+          "name": "Qdrant Vector DB"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "id": "a1000001-2657-4001-8002-000000000021",
+      "name": "Merge Summary & Vector Write Status",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        2140,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "VideoQueue",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "video_url": "={{ $('500-Token Sliding-Window RAG Chunker').item.json.video_url }}",
+            "status": "indexed",
+            "platform": "={{ $('500-Token Sliding-Window RAG Chunker').item.json.platform }}",
+            "detected_language": "={{ $('500-Token Sliding-Window RAG Chunker').item.json.detected_language }}",
+            "chunk_count": "={{ $('500-Token Sliding-Window RAG Chunker').item.json.chunk_count }}",
+            "executive_summary": "={{ $('LLM Chapter Summary & Keywords (OpenAI)').item.json.message?.content?.executive_summary || '' }}",
+            "keywords": "={{ (Array.isArray($('LLM Chapter Summary & Keywords (OpenAI)').item.json.message?.content?.keywords) ? $('LLM Chapter Summary & Keywords (OpenAI)').item.json.message.content.keywords.join(', ') : '') }}",
+            "srt_preview": "={{ $('500-Token Sliding-Window RAG Chunker').item.json.srt_preview }}",
+            "indexed_at": "={{ $('500-Token Sliding-Window RAG Chunker').item.json.indexed_at }}"
+          },
+          "matchingColumns": [
+            "video_url"
           ]
         },
         "options": {}
       },
-      "id": "c4a11986-9969-5e76-a29a-f34a67889475",
-      "name": "Handle Silent Video",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
+      "id": "a1000001-2657-4001-8002-000000000022",
+      "name": "Update Video Status & Summary (Google Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
       "position": [
-        840,
-        360
-      ]
+        2400,
+        40
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "GOOGLE_SHEETS_CREDENTIAL",
+          "name": "Google Sheets OAuth2"
+        }
+      }
     }
   ],
   "connections": {
-    "When clicking 'Execute workflow'": {
+    "Schedule Trigger (Hourly Queue Poll)": {
       "main": [
         [
           {
-            "node": "Set Video Input",
+            "node": "Read Pending Video URLs (Google Sheets)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Set Video Input": {
+    "Read Pending Video URLs (Google Sheets)": {
       "main": [
         [
           {
-            "node": "Generate Subtitles (JSON + SRT + VTT)",
+            "node": "Normalize Webhook & Batch Inputs",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Generate Subtitles (JSON + SRT + VTT)": {
+    "Webhook Trigger (On-Demand Video URL)": {
       "main": [
         [
           {
-            "node": "Has Spoken Transcript?",
+            "node": "Normalize Webhook & Batch Inputs",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Has Spoken Transcript?": {
+    "Normalize Webhook & Batch Inputs": {
       "main": [
         [
           {
-            "node": "Build RAG Chunks & Prompt",
+            "node": "Loop Over Videos (SplitInBatches)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Videos (SplitInBatches)": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Extract Subtitles (AgentAPIGate HTTP)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Subtitles (AgentAPIGate HTTP)": {
+      "main": [
+        [
+          {
+            "node": "Validate Extraction & Speech Detected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Extraction & Speech Detected": {
+      "main": [
+        [
+          {
+            "node": "500-Token Sliding-Window RAG Chunker",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Handle Silent Video",
+            "node": "Format Error Details",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Build RAG Chunks & Prompt": {
+    "Format Error Details": {
       "main": [
         [
           {
-            "node": "Split RAG Chunks for Vector DB",
+            "node": "Log Failure to Google Sheets",
             "type": "main",
             "index": 0
           },
           {
-            "node": "Prepare Subtitle & Summary Payload",
+            "node": "Send Failure Alert (Slack)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Failure to Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Videos (SplitInBatches)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "500-Token Sliding-Window RAG Chunker": {
+      "main": [
+        [
+          {
+            "node": "LLM Chapter Summary & Keywords (OpenAI)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Split RAG Chunks for Embedding",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LLM Chapter Summary & Keywords (OpenAI)": {
+      "main": [
+        [
+          {
+            "node": "Merge Summary & Vector Write Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split RAG Chunks for Embedding": {
+      "main": [
+        [
+          {
+            "node": "Upsert Chunks to Qdrant Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Embeddings (text-embedding-3-small)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Upsert Chunks to Qdrant Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader (Chunk Metadata)": {
+      "ai_document": [
+        [
+          {
+            "node": "Upsert Chunks to Qdrant Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Chunks to Qdrant Vector Store": {
+      "main": [
+        [
+          {
+            "node": "Merge Summary & Vector Write Status",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Summary & Vector Write Status": {
+      "main": [
+        [
+          {
+            "node": "Update Video Status & Summary (Google Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Video Status & Summary (Google Sheets)": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Videos (SplitInBatches)",
             "type": "main",
             "index": 0
           }
